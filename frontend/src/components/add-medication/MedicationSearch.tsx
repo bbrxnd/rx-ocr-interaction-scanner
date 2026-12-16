@@ -17,7 +17,7 @@ const MODES: { id: Mode; label: string; icon: ReactNode }[] = [
 type Props = {
   addedRxcuis: string[]
   full: boolean
-  onAdd: (medication: Medication) => void
+  onAdd: (medication: Medication) => Promise<boolean>
 }
 
 type Message = { text: string; isError: boolean }
@@ -90,14 +90,15 @@ export default function MedicationSearch({ addedRxcuis, full, onAdd }: Props) {
     void search(query, false)
   }
 
-  function add(concept: DrugConcept) {
-    onAdd({
+  async function add(concept: DrugConcept) {
+    const saved = await onAdd({
       rxcui: concept.rxcui,
       name: concept.name,
       tty: concept.tty,
       ingredients: baseIngredients(concept),
       source: fromPhoto ? 'photo' : 'search',
     })
+    if (!saved) return
     setConcepts([])
     setQuery('')
     setMessage(null)
@@ -191,7 +192,7 @@ export default function MedicationSearch({ addedRxcuis, full, onAdd }: Props) {
                       className="button outline"
                       disabled={added || full}
                       aria-label={added ? `${concept.name} is already on the list` : `Add ${concept.name}`}
-                      onClick={() => add(concept)}
+                      onClick={() => void add(concept)}
                     >
                       {added ? 'Added' : 'Add'}
                     </button>

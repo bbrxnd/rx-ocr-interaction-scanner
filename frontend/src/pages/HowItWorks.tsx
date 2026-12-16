@@ -55,7 +55,7 @@ export default function HowItWorks() {
         <div className="doc-body">
           <section id="using" aria-labelledby="using-title">
             <SectionTitle id="using">Using the checker</SectionTitle>
-            <p className="doc-intro">Six steps, and most people only need the first four.</p>
+            <p className="doc-intro">Log in as a caretaker and open a patient profile to check their medication list.</p>
             <ol className="steps">
               <li>
                 <h3>Add each medicine</h3>
@@ -193,11 +193,10 @@ export default function HowItWorks() {
           <section id="privacy" aria-labelledby="privacy-title">
             <SectionTitle id="privacy">Privacy</SectionTitle>
             <ul className="plain-list">
-              <li><strong>No accounts, and nothing you enter is saved.</strong> Closing the tab clears your list. Only your light or dark choice is remembered, in your own browser.</li>
+              <li><strong>Caretaker accounts and patient medication lists are stored on the computer running the app.</strong> Sign back in to open your saved profiles.</li>
               <li><strong>Photos are read on our own server and then discarded.</strong> The live camera picture stays in your browser until you take a photo.</li>
               <li><strong>Drug names</strong> are sent to RxNorm, RxClass and openFDA, which are public U.S. government services.</li>
               <li><strong>Plain-language summaries</strong> send only the drug names and label text to Google Gemini.</li>
-              <li><strong>Please don't enter names or other personal details.</strong></li>
             </ul>
           </section>
 
