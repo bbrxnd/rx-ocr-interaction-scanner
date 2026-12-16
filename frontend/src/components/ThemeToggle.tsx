@@ -13,6 +13,7 @@ function applyTheme(theme: Theme) {
   try {
     localStorage.setItem('theme', theme)
   } catch {
+    // The theme still applies when browser storage is unavailable.
   }
 }
 
