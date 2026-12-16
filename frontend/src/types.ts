@@ -73,4 +73,5 @@ export type CheckedMedication = {
 export type CheckResponse = {
   medications: CheckedMedication[]
   pairs: Pair[]
+  allergy_matches: { allergy: string; medication: string; section: string; severity: Severity; passage: string; source_url: string | null }[]
 }

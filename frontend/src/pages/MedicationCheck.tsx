@@ -24,6 +24,21 @@ type Props = {
 
 export default function MedicationCheck({ patient, visible, onBack, onEdited, onDeleted, onSessionExpired }: Props) {
   const [medications, setMedications] = useState(patient.medications)
+  const [factors, setFactors] = useState({ foods: patient.foods ?? '', drinks: patient.drinks ?? '', allergies: patient.allergies ?? '', habits: patient.habits ?? '' })
+  const [factorBusy, setFactorBusy] = useState(false)
+  const [factorStatus, setFactorStatus] = useState('')
+  const [factorDrafts, setFactorDrafts] = useState({ foods: '', drinks: '', allergies: '', habits: '' })
+
+  function factorItems(field: keyof typeof factors): string[] {
+    return factors[field].split(/[\n,;]/).map((item) => item.trim()).filter(Boolean)
+  }
+
+  function addFactor(field: keyof typeof factors) {
+    const value = factorDrafts[field].trim()
+    if (!value) return
+    setFactors((current) => ({ ...current, [field]: [...new Set([...factorItems(field), value])].join(', ') }))
+    setFactorDrafts((current) => ({ ...current, [field]: '' }))
+  }
   const [result, setResult] = useState<CheckResponse | null>(null)
   const [checkedAt, setCheckedAt] = useState(() => new Date())
   const [checking, setChecking] = useState(false)
@@ -74,12 +89,12 @@ export default function MedicationCheck({ patient, visible, onBack, onEdited, on
       const response = await fetch('/api/check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rxcuis: medications.map((medication) => medication.rxcui) }),
+        body: JSON.stringify({ rxcuis: medications.map((medication) => medication.rxcui), allergies: factors.allergies.split(/[\n,;]/).map((item) => item.trim()).filter(Boolean) }),
       })
       const body = await readJson<CheckResponse>(response)
       if (!response.ok || !body.pairs || !body.medications) throw new Error(errorText(body, response, 'The check'))
       if (version === listVersion.current) {
-        setResult({ pairs: body.pairs, medications: body.medications })
+        setResult({ pairs: body.pairs, medications: body.medications, allergy_matches: body.allergy_matches ?? [] })
         setCheckedAt(new Date())
       }
     } catch (checkError) {
@@ -164,6 +179,28 @@ export default function MedicationCheck({ patient, visible, onBack, onEdited, on
               Changes are saved automatically to this patient’s profile.
             </p>
           </div>
+        </section>
+
+        <section className="panel factors-panel" aria-labelledby="factors-heading">
+          <div className="panel-head"><h2 id="factors-heading">Patient factors</h2></div>
+          <form className="factors-form" onSubmit={async (event) => {
+            event.preventDefault(); setFactorBusy(true); setFactorStatus('')
+            try {
+              const saved = await profileRequest<typeof factors>(`/patients/${patient.id}/factors`, 'Saving patient factors', { method: 'PATCH', body: JSON.stringify(factors) })
+              setFactors(saved); setResult(null); setFactorStatus('Saved.')
+            } catch (saveFailure) {
+              if (saveFailure instanceof ProfileRequestError && saveFailure.status === 401) onSessionExpired()
+              else setFactorStatus(saveFailure instanceof Error ? saveFailure.message : 'Could not save.')
+            } finally { setFactorBusy(false) }
+          }}>
+            {(['foods', 'drinks', 'allergies', 'habits'] as const).map((field) => <div className="factor-field" key={field}>
+              <label className="field-label" htmlFor={`factor-${field}`}>{field[0].toUpperCase() + field.slice(1)}</label>
+              <div className="factor-add-row"><input className="text-input" id={`factor-${field}`} value={factorDrafts[field]} maxLength={200} placeholder={`Add ${{ foods: 'food', drinks: 'drink', allergies: 'allergy', habits: 'habit' }[field]}`} onChange={(event) => setFactorDrafts({ ...factorDrafts, [field]: event.target.value })} /><button type="button" className="button plain factor-add" aria-label={`Add ${{ foods: 'food', drinks: 'drink', allergies: 'allergy', habits: 'habit' }[field]}`} disabled={!factorDrafts[field].trim()} onClick={() => addFactor(field)}>Add</button></div>
+              {factorItems(field).length > 0 && <ul className="factor-list">{factorItems(field).map((item) => <li key={item}><span>{item}</span><button className="link-button" type="button" disabled={factorBusy} aria-label={`Remove ${item} from ${field}`} onClick={() => setFactors({ ...factors, [field]: factorItems(field).filter((value) => value !== item).join(', ') })}>Remove</button></li>)}</ul>}
+            </div>)}
+            <div className="factor-actions"><button className="button primary" type="submit" disabled={factorBusy}>{factorBusy ? 'Saving…' : 'Save factors'}</button>{factorStatus && <span role="status">{factorStatus}</span>}</div>
+            <p className="hint">Allergies are checked against FDA label text. Other factors are saved for reference.</p>
+          </form>
         </section>
 
         <section
