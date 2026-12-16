@@ -9,6 +9,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 backend/.cache/
+backend/.data/
 
 # Node
 node_modules/

@@ -24,6 +24,14 @@ export function SearchIcon(props: IconProps) {
   return <Icon {...props}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></Icon>
 }
 
+export function ArrowLeftIcon(props: IconProps) {
+  return <Icon {...props}><path d="M20 12H4m7-7-7 7 7 7" /></Icon>
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return <Icon {...props}><path d="m9 6 6 6-6 6" /></Icon>
+}
+
 export function CameraIcon(props: IconProps) {
   return (
     <Icon {...props}>
