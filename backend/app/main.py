@@ -1,20 +1,20 @@
 import asyncio
 import re
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Annotated
 
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from app.evidence import load_data, normalize, parse_names, retrieve
 from app.providers import ProviderError, get_provider
 from app.ocr import MAX_BYTES, OCRError, extract_text
 from app.check import Medication, find_interactions
-from app.evidence import load_data, normalize, parse_names, retrieve
+from app.profiles import RxCUI, init_database, router as profiles_router
 
 load_dotenv(Path(__file__).resolve().parents[1] / '.env')
 from .explain import router as explain_router
@@ -42,12 +42,20 @@ LABEL_SECTIONS = {
 }
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await run_in_threadpool(init_database)
+    yield
+
+
 app = FastAPI(
     title="Medication Interaction Explainer API",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.include_router(explain_router)
+app.include_router(profiles_router)
 
 @app.post('/api/ocr')
 async def scan_image(file: UploadFile = File(...)) -> dict:
@@ -394,9 +402,6 @@ async def get_fda_label(rxcui: str = Query(..., min_length=1, max_length=20, pat
 # ---- Interaction check across a medication list ----
 
 RXCLASS_PARAMS = {"relaSource": "FDASPL", "relas": "has_EPC"}  # FDA "established pharmacologic class"
-RxCUI = Annotated[str, StringConstraints(pattern=r"^\d{1,10}$")]
-
-
 class CheckRequest(BaseModel):
     rxcuis: list[RxCUI] = Field(min_length=2, max_length=10)
 
