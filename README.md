@@ -17,6 +17,7 @@ plain language, but it never decides whether an interaction exists.
 - [x] Gemini plain-language explanations, checked against exact label quotes
 - [x] Medication list and interaction check for any drugs (`/api/check`)
 - [x] Photo scanning (EasyOCR) that feeds the RxNorm search
+- [x] Local caretaker accounts and separate saved medication lists for each patient
 - [ ] Evaluation: interaction accuracy, OCR accuracy, explanation quality
 - [ ] Allergy and food checks
 
@@ -61,10 +62,47 @@ npm run dev
 ```
 Open http://localhost:5173
 
+### Caretaker profiles
+
+Select **Register as a caretaker** and enter your first name, last name, username, and password. Select **Add a Patient** and
+enter their first and last name. Open a patient to add or remove medications. Changes save as you go. Select
+**Back to patients** to switch profiles. Use **Search patients** to find a patient by name or ID.
+Each patient has a unique ID shown on their card and profile, even if they share a name. Deleting a
+patient leaves the other patient IDs in place.
+The row numbers on patient cards reflect the current list order. They update when you search, sort,
+or delete a patient.
+Use **Sort by** to change the list order. Open a patient and select **Edit patient** to change their
+first or last name, or confirm **Delete patient** to remove the profile and all its saved medications.
+
+Select the circular profile icon in the top right to open **Profile settings**. Select **Edit profile**
+to change your first name, last name, or username. The username must be available locally.
+**Delete account** removes your caretaker account,
+patients, saved medications, and sessions after you confirm with your current password.
+
+During registration, take a screenshot of the recovery code or save it somewhere private before
+confirming that you saved it. If you forget your password, select **Forgot password?** and enter your
+username and saved code. Save the new code shown on that form before submitting. After a successful
+reset, the old code and existing sessions stop working. If you already have an account, open
+**Profile settings → Recovery code** while signed in to set up or replace a code using your current
+password.
+
+FastAPI creates `backend/.data/profiles.sqlite3` automatically on the computer running the backend.
+The file stores caretaker accounts, password hashes, and patient medication lists. It's ignored by
+Git, and it stays in place when you close the browser or restart the app. Keep the file private and
+back it up if you want to preserve your profiles. Set `PROFILES_DB_PATH` to use a different file.
+
 ## API endpoints
 
 | Endpoint | What it does |
 |---|---|
+| `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/session` | Local caretaker accounts and sessions |
+| `PATCH /api/auth/account`, `DELETE /api/auth/account` | Edit your profile or delete your account after password confirmation |
+| `POST /api/auth/reset-password`, `PUT /api/auth/recovery-code` | Reset a password with a saved code or replace the code using the current password |
+| `GET /api/patients`, `POST /api/patients` | List or create a patient for the signed-in caretaker |
+| `GET /api/patients/{id}` | Open a patient's saved medication list |
+| `PATCH /api/patients/{id}` | Change a patient's first and last name |
+| `DELETE /api/patients/{id}` | Delete a patient and all their saved medications |
+| `POST /api/patients/{id}/medications`, `DELETE /api/patients/{id}/medications/{rxcui}` | Add or remove a medication for that patient |
 | `GET /api/rxnorm/search?name=` | RxNorm matches (exact, then approximate) with their ingredients |
 | `GET /api/fda/label?rxcui=` | Newest FDA label: exact product first, then brand, then same ingredients |
 | `POST /api/check` | Checks every pair in a list of 2–10 RxCUIs against their FDA labels |
