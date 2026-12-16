@@ -203,6 +203,28 @@ def label_mentions(label_med: Medication, other: Medication) -> list[dict]:
     return found
 
 
+def label_allergy_matches(medication: Medication, allergies: list[str]) -> list[dict]:
+    """Return exact allergy-name mentions in high-risk FDA label sections."""
+    if not medication.label:
+        return []
+    fields = ("boxed_warning", "contraindications", "do_not_use", "warnings_and_cautions", "warnings", "precautions")
+    matches = []
+    for allergy in dict.fromkeys(value.strip() for value in allergies if value.strip()):
+        pattern = term_pattern(allergy)
+        for field_name in fields:
+            section, severity = CHECKED_SECTIONS.get(field_name, (field_name.replace("_", " ").title(), "moderate"))
+            for text in _texts(medication.label, field_name):
+                for passage in _pieces(text):
+                    if pattern.search(passage):
+                        matches.append({"allergy": allergy, "medication": medication.name, "section": section,
+                                        "severity": severity, "passage": _around(passage, pattern.search(passage)),
+                                        "source_url": medication.source_url})
+                        break
+                if matches and matches[-1]["allergy"] == allergy:
+                    break
+    return matches
+
+
 def _shared(a: Medication, b: Medication) -> list[dict]:
     """Same ingredient or same drug group: possible double dosing, even with no label passage."""
     ingredients_b = {value.casefold() for value in b.ingredients}

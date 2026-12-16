@@ -1,4 +1,4 @@
-"""Local caretaker accounts, sessions, and patient medication lists."""
+"""Local caretaker accounts, sessions, patient factors, and medication lists."""
 
 import hashlib
 import json
@@ -64,6 +64,13 @@ class PatientInput(BaseModel):
     last_name: PersonName
 
 
+class PatientFactors(BaseModel):
+    foods: str = Field(default="", max_length=2000)
+    drinks: str = Field(default="", max_length=2000)
+    allergies: str = Field(default="", max_length=2000)
+    habits: str = Field(default="", max_length=2000)
+
+
 class SavedMedication(BaseModel):
     rxcui: RxCUI
     name: str = Field(min_length=1, max_length=500)
@@ -113,7 +120,9 @@ def init_database() -> None:
                 caretaker_id INTEGER NOT NULL REFERENCES caretakers (id) ON DELETE CASCADE,
                 name TEXT NOT NULL,
                 first_name TEXT,
-                last_name TEXT
+                last_name TEXT,
+                foods TEXT NOT NULL DEFAULT '', drinks TEXT NOT NULL DEFAULT '',
+                allergies TEXT NOT NULL DEFAULT '', habits TEXT NOT NULL DEFAULT ''
             );
             CREATE INDEX IF NOT EXISTS patients_by_caretaker ON patients (caretaker_id);
             CREATE TABLE IF NOT EXISTS patient_id_sequence (
@@ -140,6 +149,10 @@ def init_database() -> None:
                     # Remove the temporary display number from databases that already picked it up.
                     db.execute("DROP INDEX IF EXISTS patients_by_number")
                     db.execute("ALTER TABLE patients DROP COLUMN patient_number")
+                if table == "patients":
+                    for name in ("foods", "drinks", "allergies", "habits"):
+                        if name not in columns:
+                            db.execute(f"ALTER TABLE patients ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
             columns = {column["name"] for column in db.execute("PRAGMA table_info(caretakers)")}
             if "recovery_code_hash" not in columns:
                 db.execute("ALTER TABLE caretakers ADD COLUMN recovery_code_hash BLOB")
@@ -419,7 +432,20 @@ def create_patient(profile: PatientInput, db: DB, caretaker: Caretaker) -> dict:
 @router.get("/patients/{patient_id}")
 def get_patient(patient_id: int, db: DB, caretaker: Caretaker) -> dict:
     patient = owned_patient(db, caretaker["id"], patient_id)
-    return {**patient, "medications": medications_for(db, patient_id)}
+    factors = db.execute("SELECT foods, drinks, allergies, habits FROM patients WHERE id = ?", (patient_id,)).fetchone()
+    return {**patient, **dict(factors), "medications": medications_for(db, patient_id)}
+
+
+@router.patch("/patients/{patient_id}/factors")
+def edit_patient_factors(patient_id: int, factors: PatientFactors, db: DB, caretaker: Caretaker) -> dict:
+    with db:
+        updated = db.execute(
+            "UPDATE patients SET foods=?, drinks=?, allergies=?, habits=? WHERE id=? AND caretaker_id=? RETURNING foods, drinks, allergies, habits",
+            (factors.foods.strip(), factors.drinks.strip(), factors.allergies.strip(), factors.habits.strip(), patient_id, caretaker["id"]),
+        ).fetchone()
+    if updated is None:
+        raise HTTPException(404, "Patient not found.")
+    return dict(updated)
 
 
 @router.patch("/patients/{patient_id}")
