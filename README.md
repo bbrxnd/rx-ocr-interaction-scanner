@@ -10,17 +10,6 @@ plain language, but it never decides whether an interaction exists.
 > Educational prototype, not clinically reviewed and not medical advice. Discuss concerns with a
 > pharmacist or prescriber.
 
-## Feature Plan
-
-- [x] Project skeleton (React + FastAPI)
-- [x] RxNorm drug search and FDA label lookup
-- [x] Gemini plain-language explanations, checked against exact label quotes
-- [x] Medication list and interaction check for any drugs (`/api/check`)
-- [x] Photo scanning (EasyOCR) that feeds the RxNorm search
-- [x] Local caretaker accounts and separate saved medication lists for each patient
-- [ ] Evaluation: interaction accuracy, OCR accuracy, explanation quality
-- [ ] Allergy and food checks
-
 ## How it works
 
 1. **Add medications.** Type a name or scan a pill bottle photo. EasyOCR reads the photo on the
