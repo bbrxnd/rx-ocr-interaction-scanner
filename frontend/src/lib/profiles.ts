@@ -3,7 +3,7 @@ import { errorText, readJson } from './api'
 
 export type Caretaker = { id: number; username: string; first_name: string | null; last_name: string | null }
 export type Patient = { id: number; name: string; first_name: string | null; last_name: string | null }
-export type PatientProfile = Patient & { medications: Medication[] }
+export type PatientProfile = Patient & { medications: Medication[]; foods: string; drinks: string; allergies: string; habits: string }
 export const USERNAME_PATTERN = '[A-Za-z0-9_.\\-]{3,40}'
 
 export class ProfileRequestError extends Error {

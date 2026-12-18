@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from app.evidence import load_data, normalize, parse_names, retrieve
 from app.providers import ProviderError, get_provider
 from app.ocr import MAX_BYTES, OCRError, extract_text
-from app.check import Medication, find_interactions
+from app.check import Medication, find_interactions, label_allergy_matches
 from app.profiles import RxCUI, init_database, router as profiles_router
 
 load_dotenv(Path(__file__).resolve().parents[1] / '.env')
@@ -404,6 +404,7 @@ async def get_fda_label(rxcui: str = Query(..., min_length=1, max_length=20, pat
 RXCLASS_PARAMS = {"relaSource": "FDASPL", "relas": "has_EPC"}  # FDA "established pharmacologic class"
 class CheckRequest(BaseModel):
     rxcuis: list[RxCUI] = Field(min_length=2, max_length=10)
+    allergies: list[str] = Field(default_factory=list, max_length=30)
 
 
 async def _drug_classes(client: httpx.AsyncClient, ingredient_rxcuis: list[str]) -> list[str]:
@@ -486,6 +487,7 @@ async def check_interactions(request: CheckRequest) -> dict:
     except (httpx.RequestError, ValueError) as error:
         raise HTTPException(status_code=502, detail="Could not look up the medications.") from error
 
+    medications = [medication for medication, _ in loaded]
     return {
         "medications": [
             {
@@ -497,5 +499,7 @@ async def check_interactions(request: CheckRequest) -> dict:
             }
             for medication, formatted in loaded
         ],
-        "pairs": find_interactions([medication for medication, _ in loaded]),
+        "pairs": find_interactions(medications),
+        "allergy_matches": [match for medication in medications
+                            for match in label_allergy_matches(medication, request.allergies)],
     }

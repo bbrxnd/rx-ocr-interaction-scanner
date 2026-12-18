@@ -186,6 +186,18 @@ export default function CheckResults({ result, checkedAt }: Props) {
         )}
       </p>
 
+      {result.allergy_matches.length > 0 ? (
+        <section className="panel allergy-matches" aria-labelledby="allergy-match-heading">
+          <h3 id="allergy-match-heading">Allergy names found in medication labels</h3>
+          <p>These are exact text matches in label warning sections. A match needs review with a pharmacist; no match does not rule out an allergy risk.</p>
+          <ul>{result.allergy_matches.map((match, index) => <li key={`${match.medication}-${match.allergy}-${index}`}>
+            <strong>{match.allergy}</strong> · {match.medication} · {match.section}
+            <blockquote>{match.passage}</blockquote>
+            {match.source_url && <a href={match.source_url} target="_blank" rel="noreferrer">View source label</a>}
+          </li>)}</ul>
+        </section>
+      ) : null}
+
       {missing.length > 0 && (
         <p className="status">
           We couldn't find an FDA label for {missing.map((medication) => medication.name).join(', ')}. Pairs that
